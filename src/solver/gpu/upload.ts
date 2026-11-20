@@ -12,7 +12,8 @@ import {
     GEO_ORIENT_CORNERS_LO, GEO_ORIENT_COUNT, GEO_ORIENT_OFFSETS, GEO_ORIENT_START, GEO_SCAN_STRIDES,
     M_DRAW_COUNT, M_DRAW_LIST_OFFSET, M_DRAW_RANK_OFFSET, M_DRAWABLE_OFFSET, M_INITIAL_BOARD_OFFSET, M_NEEDS_TOTALS, M_OPEN_CELL_COUNT, M_SHAPE_START_OFFSET,
     M_STAT_OFFSET, M_TIER_COUNT, MACHINE_FIELDS, MAX_ITEMS, MAX_MACHINES, type ParamsValue, type PoolEntryValue,
-    STAT_FIELDS, STAT_HAS_TARGET, STAT_MAXIMIZE, STAT_TARGET, STAT_TARGETED_INDEX, STAT_TIER_OF, STAT_WEIGHT, type ThreadStateValue
+    STAT_FIELDS, STAT_HAS_TARGET, STAT_MAXIMIZE, STAT_SLACK, STAT_SLACK_REACH, STAT_TARGET, STAT_TARGETED_INDEX, STAT_TIER_OF, STAT_WEIGHT,
+    type ThreadStateValue
 } from './layout';
 
 // Everything a solve uploads once: the flat tables the kernel reads and the parameters that never change during the solve
@@ -64,6 +65,8 @@ const buildStatTable = ({ params, plan, targeted }: MachineSetup) => {
         stat[STAT_WEIGHT * 3 + s] = params.w[s];
         stat[STAT_TIER_OF * 3 + s] = plan.tierOf[s];
         stat[STAT_TARGETED_INDEX * 3 + s] = targeted.indexOf(s);
+        stat[STAT_SLACK * 3 + s] = params.slack[s];
+        stat[STAT_SLACK_REACH * 3 + s] = params.slackReach[s];
     }
     return stat;
 };

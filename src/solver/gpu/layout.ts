@@ -75,7 +75,7 @@ export const M_INITIAL_BOARD_OFFSET = 7;
 export const M_STAT_OFFSET = 8;
 export const M_DRAWABLE_OFFSET = 9;
 
-export const STAT_FIELDS = 6;
+export const STAT_FIELDS = 8;
 export const STAT_TARGET = 0;
 export const STAT_HAS_TARGET = 1;
 export const STAT_MAXIMIZE = 2;
@@ -83,6 +83,8 @@ export const STAT_WEIGHT = 3;
 export const STAT_TIER_OF = 4;
 // Position of each stat among the targeted ones, which is its bit in the met-target mask; -1 when it has no target
 export const STAT_TARGETED_INDEX = 5;
+export const STAT_SLACK = 6;
+export const STAT_SLACK_REACH = 7;
 
 export const Params = d.struct({
     threadCount: d.i32,

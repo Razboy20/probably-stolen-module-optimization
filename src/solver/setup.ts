@@ -7,6 +7,7 @@ import { toIndexBoard } from './indexBoard';
 import { activeRankOrder, buildTierPlan, type MachineConfig, STAT_KEYS, statIsIgnored, tierBoost, type TierPlan } from './objective';
 import { buildSearchPool } from './pool';
 import { buildScoringParams, MAX_TARGET, type ScoringParams } from './scoring';
+import { priceSlack } from './slackPrice';
 import { buildPoolTables, type PoolTables } from './tables';
 import { isModuleAllowedInMachine } from '../utils';
 
@@ -77,17 +78,18 @@ const prepareMachine = (tables: PoolTables, searchPoolInventory: InventoryItem[]
         if (machine.targetStats[key] !== null) w += 15;
         placementWeights[key] = w * tierBoost(plan, s);
     }
+    // A board is empty exactly when every cell it has is free, and which cells it has is fixed by its tier
+    let openCellCount = 0;
+    for (const row of initialBoard) for (const cell of row) if (cell !== 'Locked') openCellCount++;
+
     const params = buildScoringParams(machine, placementWeights, cap);
+    priceSlack(tables, draw.drawList, params, openCellCount);
     const targeted = targetedStats(machine);
     const drawRanks = buildDrawRanks(tables, draw.drawList, machine, plan);
 
     // The placement heuristic only reads the running totals to judge distance to a target,
     // so without one the recalculation after every placement is pure waste
     const needsTotals = targeted.some(s => !statIsIgnored(machine, STAT_KEYS[s]));
-
-    // A board is empty exactly when every cell it has is free, and which cells it has is fixed by its tier
-    let openCellCount = 0;
-    for (const row of initialBoard) for (const cell of row) if (cell !== 'Locked') openCellCount++;
 
     return { machine, draw, plan, params, targeted, drawRanks, needsTotals, openCellCount };
 };

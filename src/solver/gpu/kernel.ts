@@ -14,7 +14,7 @@ import {
     GEO_ORIENT_CORNERS_LO, GEO_ORIENT_COUNT, GEO_ORIENT_OFFSETS, GEO_ORIENT_START, GEO_SCAN_STRIDES,
     M_DRAW_COUNT, M_DRAW_LIST_OFFSET, M_DRAW_RANK_OFFSET, M_DRAWABLE_OFFSET, M_INITIAL_BOARD_OFFSET, M_NEEDS_TOTALS, M_OPEN_CELL_COUNT, M_SHAPE_START_OFFSET,
     M_STAT_OFFSET, M_TIER_COUNT, MACHINE_FIELDS, NO_RECORD, Params, PoolEntry,
-    STAT_HAS_TARGET, STAT_MAXIMIZE, STAT_TARGET, STAT_TARGETED_INDEX, STAT_TIER_OF, STAT_WEIGHT, threadStateOf, WORKGROUP_SIZE
+    STAT_HAS_TARGET, STAT_MAXIMIZE, STAT_SLACK, STAT_SLACK_REACH, STAT_TARGET, STAT_TARGETED_INDEX, STAT_TIER_OF, STAT_WEIGHT, threadStateOf, WORKGROUP_SIZE
 } from './layout';
 import { rngBelow, rngCoinFlip, rngCtr, rngInc } from './rng';
 import * as s from './scratch';
@@ -66,6 +66,14 @@ export const createSearchKernel = (root: TgpuRoot, setup: SolveSetup, seed: numb
         return aux.$[params.$.recvOffset + (slot * 3 + stat) * RECV_STRIDE + adjNodes];
     };
 
+    const headroomOf = (total: number, target: number, reach: number) => {
+        'use gpu';
+        let headroom = total - target;
+        if (headroom < 0) headroom = d.i32(0);
+        if (headroom > reach) headroom = reach;
+        return headroom;
+    };
+
     const scoreStat = (delta: number, current: number, stat: number) => {
         'use gpu';
         const w = statParam(STAT_WEIGHT, stat);
@@ -76,12 +84,14 @@ export const createSearchKernel = (root: TgpuRoot, setup: SolveSetup, seed: numb
         const after = current + delta;
 
         if (hasTarget !== 0 && maximize === 0) {
+            const reach = statParam(STAT_SLACK_REACH, stat);
+            const headroom = statParam(STAT_SLACK, stat) * (headroomOf(after, target, reach) - headroomOf(current, target, reach));
             if (current >= target) {
-                if (after >= target) return d.i32(0);
-                return delta * w * 100;
+                if (after >= target) return headroom;
+                return headroom + delta * w * 100;
             }
-            if (after <= target) return delta * w;
-            return (target - current) * w;
+            if (after <= target) return headroom + delta * w;
+            return headroom + (target - current) * w;
         }
         if (hasTarget !== 0) {
             if (current >= target) return delta * w;

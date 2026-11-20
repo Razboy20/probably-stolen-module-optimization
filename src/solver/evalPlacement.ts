@@ -139,9 +139,9 @@ export const evalPlacement = (
     eDelta += myE;
 
     const statScore =
-        scoreStat(pDelta, currentP, params.w[0], params.target[0], params.hasTarget[0], params.maximize[0])
-        + scoreStat(qDelta, currentQ, params.w[1], params.target[1], params.hasTarget[1], params.maximize[1])
-        + scoreStat(eDelta, currentE, params.w[2], params.target[2], params.hasTarget[2], params.maximize[2]);
+        scoreStat(pDelta, currentP, params.w[0], params.target[0], params.hasTarget[0], params.maximize[0], params.slack[0], params.slackReach[0])
+        + scoreStat(qDelta, currentQ, params.w[1], params.target[1], params.hasTarget[1], params.maximize[1], params.slack[1], params.slackReach[1])
+        + scoreStat(eDelta, currentE, params.w[2], params.target[2], params.hasTarget[2], params.maximize[2], params.slack[2], params.slackReach[2]);
 
     out.ok = true;
     out.major = (statScore <= 0 ? NO_SCORE_MAJOR : statScore) - negativeContacts * NEGATIVE_CONTACT_PENALTY;
