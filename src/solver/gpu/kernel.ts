@@ -507,6 +507,8 @@ export const createSearchKernel = (root: TgpuRoot, setup: SolveSetup, seed: numb
         const freeLo = d.u32(~s.occLo.$);
         const hiBits = d.u32(~s.occHi.$ & 7);
         const orientStart = geometry.$[GEO_ORIENT_START + shape];
+        // More cells than are free settles it without the masks
+        if (geometry.$[GEO_ORIENT_CELL_COUNT + orientStart] > s.freeCount.$) return false;
         const orientEnd = orientStart + geometry.$[GEO_ORIENT_COUNT + shape];
         for (let g = orientStart; g < orientEnd; g++) {
             let lo = d.u32(geometry.$[GEO_ORIENT_CORNERS_LO + g]);
@@ -932,7 +934,8 @@ export const createSearchKernel = (root: TgpuRoot, setup: SolveSetup, seed: numb
     // The rebuilt board is kept aside while the board a steal took from is rescored in test, without the module taken
     const scoreBuilt = () => {
         'use gpu';
-        boardTotals();
+        // Totals kept through the fill are already those of the finished board, since nothing totals another board after its last placement
+        if (s.mNeedsTotals.$ === 0) boardTotals();
         objectiveTiers();
         s.builtP.$ = s.totP.$; s.builtQ.$ = s.totQ.$; s.builtE.$ = s.totE.$; s.builtPieces.$ = s.totPieces.$;
         for (let i = 0; i < TIER_VECTOR_LENGTH; i++) s.builtTiers.$[i] = s.scoredTiers.$[i];

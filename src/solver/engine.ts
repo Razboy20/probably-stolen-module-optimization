@@ -2,7 +2,7 @@ import { type BoardTotals, boardTotals } from './boardTotals';
 import { DRAW_TOURNAMENT, MAX_DRAWS } from './draw';
 import { evalPlacement, type PlaceScore } from './evalPlacement';
 import {
-    BOARD_CELLS, cellMaskHi, cellMaskLo, MAX_PIECE_CELLS, ORIENT_CELL_COUNT, ORIENT_OFFSETS, PLACE_CELL_COUNT, PLACE_CELLS, PLACE_MASK_HI,
+    BOARD_CELLS, cellMaskHi, cellMaskLo, MAX_PIECE_CELLS, ORIENT_CELL_COUNT, ORIENT_OFFSETS, ORIENT_START, PLACE_CELL_COUNT, PLACE_CELLS, PLACE_MASK_HI,
     PLACE_MASK_LO, PLACE_META, PLACE_VALID, placeEntry, SCAN_STRIDES, SHAPE_COUNT, shapeFitsFree
 } from './geometry';
 import { EMPTY, toIndexBoard } from './indexBoard';
@@ -181,11 +181,13 @@ export const runOptimizationEngine = async (
 
     // Whether a shape fits is a property of the shape and the free cells, never of the individual module, and filling a board only ever removes free cells
     // So a shape with nowhere left to go is settled here from the masks, without waiting for the draw to offer a module of it and fail
-    // Only the shapes the draw could still offer are worth settling
+    // Only the shapes the draw could still offer are worth settling, and one with more cells than are free is settled without looking at the masks
     const infeasibleShapesNow = (known: number) => {
         let infeasible = known;
         for (let shape = 0; shape < SHAPE_COUNT; shape++) {
-            if (shapeOffered(shape, infeasible) && !shapeFitsFree(shape, ~occupiedLo, ~occupiedHi)) infeasible |= 1 << shape;
+            if (!shapeOffered(shape, infeasible)) continue;
+            const tooBig = ORIENT_CELL_COUNT[ORIENT_START[shape]] > freeCount;
+            if (tooBig || !shapeFitsFree(shape, ~occupiedLo, ~occupiedHi)) infeasible |= 1 << shape;
         }
         return infeasible;
     };
@@ -617,7 +619,8 @@ export const runOptimizationEngine = async (
                 weight = drawWeight(infeasibleShapes);
             }
 
-            boardTotals(tables, testBoard, fillTotals);
+            // Totals kept through the fill are already those of the finished board, since nothing touches it after its last placement
+            if (!needsTotals) boardTotals(tables, testBoard, fillTotals);
             objectiveTiers(fillTotals, plan, params, fillTiers);
             if (robbed !== -1) {
                 boardTotals(tables, testViews[robbed], robbedTotals);
