@@ -14,9 +14,9 @@ const TARGET_DISPATCH_MS = 30;
 const MAX_ITERS_PER_DISPATCH = 512;
 const SLOW_DISPATCH_MS = 250;
 // Firefox settles every queue promise on a polling tick, about 100 ms however little was submitted
-// Enough dispatches are queued per step that the GPU works through that wait instead of sitting idle
+// Each batch queues enough dispatches that the GPU is still working on it when the wait for the one before ends
 const LATENCY_SAMPLES = 3;
-const LATENCY_COVER = 4;
+const LATENCY_COVER = 2;
 // Every so many dispatches the threads in the worst quarter by record adopt the champion
 const MIGRATE_EVERY = 16;
 const MIGRATE_FRACTION = 4;
@@ -138,14 +138,28 @@ export const runGpuPopulation = (request: SolveRequest, onUpdate: UpdateHandler,
         const latency = await measureLatency(() => kernel.scores.read());
         const dispatchesPerStep = Math.max(1, Math.ceil(latency * LATENCY_COVER / TARGET_DISPATCH_MS));
 
-        let lost = false;
-        root.device.lost.then(() => { lost = true; });
-        const step = async () => {
+        let iterations = 0;
+        const queueSearch = () => {
             kernel.params.write(params);
             for (let i = 0; i < dispatchesPerStep; i++) search.dispatchWorkgroups(workgroups);
+            iterations += threads * params.itersPerDispatch * dispatchesPerStep;
+        };
+
+        let lost = false;
+        root.device.lost.then(() => { lost = true; });
+        const readScores = async () => {
             const scores = await kernel.scores.read();
             if (lost) throw new Error('GPU device lost');
             return scores;
+        };
+
+        // The champion's board and the scores are copied after the same work, so the tiers reported are the board's own
+        const readChampion = async (thread: number) => {
+            kernel.params.write(params);
+            extract.dispatchWorkgroups(Math.ceil(kernel.setCells / WORKGROUP_SIZE));
+            const [board, scores] = await Promise.all([kernel.champion.read(), readScores()]);
+            const at = thread * TIER_VECTOR_LENGTH;
+            return { board: Int32Array.from(board), tiers: Int32Array.from(scores.slice(at, at + TIER_VECTOR_LENGTH)) };
         };
 
         let bestTiers: Int32Array | null = null;
@@ -169,16 +183,17 @@ export const runGpuPopulation = (request: SolveRequest, onUpdate: UpdateHandler,
             return thread;
         };
 
-        let iterations = 0;
+        await validated(root.device, async () => { queueSearch(); await readScores(); });
+
+        // The next batch is queued behind each scores copy, so the GPU works through the wait for it
+        // Those scores are one batch stale by the time they are acted on, which the migration and the planting tolerate
         let dispatches = 0;
-        let first = true;
         while (running && iterations < maxIterations) {
             const t0 = performance.now();
-            const scores = first ? await validated(root.device, step) : await step();
-            first = false;
-            const dt = performance.now() - t0;
-            iterations += threads * params.itersPerDispatch * dispatchesPerStep;
-            params.itersPerDispatch = tuneIters(params.itersPerDispatch, (dt - latency) / dispatchesPerStep);
+            const reading = readScores();
+            queueSearch();
+            const scores = await reading;
+            params.itersPerDispatch = tuneIters(params.itersPerDispatch, (performance.now() - t0) / dispatchesPerStep);
 
             const leader = bestThread(scores, threads, setup.tierLength);
             if (leader === -1) continue;
@@ -195,12 +210,10 @@ export const runGpuPopulation = (request: SolveRequest, onUpdate: UpdateHandler,
             if (planted !== -1) continue;
 
             if (bestTiers !== null && compareTiers(leaderTiers, bestTiers, setup.tierLength) <= 0) continue;
-            bestTiers = leaderTiers;
 
-            kernel.params.write(params);
-            extract.dispatchWorkgroups(Math.ceil(kernel.setCells / WORKGROUP_SIZE));
-            const board = Int32Array.from(await kernel.champion.read());
-            onUpdate(buildUpdate(request, setup, board, leaderTiers));
+            const champion = await readChampion(leader);
+            bestTiers = champion.tiers;
+            onUpdate(buildUpdate(request, setup, champion.board, champion.tiers));
         }
         return { iterations };
     };
