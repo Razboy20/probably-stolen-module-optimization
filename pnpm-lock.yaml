@@ -15,8 +15,8 @@ importers:
         specifier: ^19.2.8
         version: 19.2.8(react@19.2.8)
       typegpu:
-        specifier: ^0.12.5
-        version: 0.12.5
+        specifier: ^0.12.10
+        version: 0.12.10
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: ^1.54.6
@@ -55,8 +55,8 @@ importers:
         specifier: ^8.65.0
         version: 8.70.0(eslint@10.10.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       unplugin-typegpu:
-        specifier: ^0.12.3
-        version: 0.12.3(esbuild@0.28.1)(rolldown@1.2.7)(supports-color@10.2.2)(typegpu@0.12.5)(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.1))
+        specifier: ^0.12.8
+        version: 0.12.8(acorn@8.18.0)(esbuild@0.28.1)(rolldown@1.2.7)(supports-color@10.2.2)(typegpu@0.12.10)(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.1))
       vite:
         specifier: ^8.2.0
         version: 8.2.2(@types/node@24.13.3)(esbuild@0.28.1)
@@ -1282,12 +1282,20 @@ packages:
     resolution: {integrity: sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g==}
     engines: {node: '>=18'}
 
-  tinyest-for-wgsl@0.4.1:
-    resolution: {integrity: sha512-2xCW2a6uJ+8jzYnaeVcJ1HdYBO3OYOsRNUdLEQ1D0O7KekfZkZ46qloczQRVozzbR+J1UocWpXI8UfF2E4CLOg==}
+  tinyest-for-wgsl@0.4.3:
+    resolution: {integrity: sha512-MInBuIJjtxYtoTWibcY3afI27hYLHtAPzxShlyuG0Mudgic95SNNhuadDZ5tB9dvRL8TsXydRCl3dgQU0h+Cmw==}
     engines: {node: '>=12.20.0'}
+    peerDependencies:
+      '@babel/types': ^7.29.0
+      acorn: ^8.14.1
+    peerDependenciesMeta:
+      '@babel/types':
+        optional: true
+      acorn:
+        optional: true
 
-  tinyest@0.3.3:
-    resolution: {integrity: sha512-LUDiIzyDUQ1mGo8Bam9c7Dubid6Psx14zMzGNwwvOEmNs03FWNUtOrHVXd+TcCorzogQ24Rk0fcfdZ+9rGr1Fw==}
+  tinyest@0.3.4:
+    resolution: {integrity: sha512-81EcMHTCQ2IPweOGk9SpMgjbenR9ZJRsAE84btEv0DhvVKwhe7qBy28hWgatoXa9ppWzmtpHiJ+e86SiaAtY6w==}
     engines: {node: '>=12.20.0'}
 
   tinyglobby@0.2.17:
@@ -1310,11 +1318,11 @@ packages:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
     engines: {node: '>= 0.8.0'}
 
-  typed-binary@4.3.3:
-    resolution: {integrity: sha512-W2hLsSzt3k/tg38gDE4Fn/QiwcoqGuUHBc2cb3mXuH7KcYxe/GM57vzW14s2/bawB4R5knGgGq8Xb57vsaJ4Sg==}
+  typed-binary@4.3.5:
+    resolution: {integrity: sha512-irziT9zxcyZs8TawuZBab1kQTACM3Q6wGWDh/a5IB2iWbueu+jbkN5ofoSvp28Em1w4ZEa7y44Jx7pHmgBGZdw==}
 
-  typegpu@0.12.5:
-    resolution: {integrity: sha512-BNrMbUIuCy2R5ne5J2gFgk6wp7t/fhlCPEJLC1/TIUOzezCi0AUCsR08NjLYzEcx2Sxz5yMerd4ZHigFWSYPJw==}
+  typegpu@0.12.10:
+    resolution: {integrity: sha512-uZDsn/HKSS81X3RARkXGC3EkTQba7HPBPpTsOR4a/yVeJxdDEsj2K7oAvbTXuRsKW2IFsKdstrIRff1mIqoDxA==}
     engines: {node: '>=12.20.0'}
     hasBin: true
 
@@ -1340,10 +1348,10 @@ packages:
   unenv@2.0.0-rc.24:
     resolution: {integrity: sha512-i7qRCmY42zmCwnYlh9H2SvLEypEFGye5iRmEMKjcGi7zk9UquigRjFtTLz0TYqr0ZGLZhaMHl/foy1bZR+Cwlw==}
 
-  unplugin-typegpu@0.12.3:
-    resolution: {integrity: sha512-60jIV4kH2jt2GMCtPIKjnTiLMrtRGggUD+hPc/8anJrC1TDfBYwnjcQsX0fCJpK24zlF3Ivi3fPAN6o/cRmz+Q==}
+  unplugin-typegpu@0.12.8:
+    resolution: {integrity: sha512-ItKC6dCCXEO7MWP9i1mke1BS40ygEAjn/LPSywGSLgDxBTfwmjfICd5kCHjuBBoMZ0hpNaUM169ZXfadDXrH8w==}
     peerDependencies:
-      typegpu: ^0.12.4
+      typegpu: ^0.12.10
 
   unplugin@3.3.0:
     resolution: {integrity: sha512-qa66K+crbfyE6JK10GjvbJeRrOsuC/JpbnHctfyp/i4oBTxWOzJfRZyDiOk1PtErMFRu8JhsU/wPvOdBNWe5Rg==}
@@ -2572,11 +2580,14 @@ snapshots:
 
   supports-color@10.2.2: {}
 
-  tinyest-for-wgsl@0.4.1:
+  tinyest-for-wgsl@0.4.3(@babel/types@7.29.8)(acorn@8.18.0):
     dependencies:
-      tinyest: 0.3.3
+      tinyest: 0.3.4
+    optionalDependencies:
+      '@babel/types': 7.29.8
+      acorn: 8.18.0
 
-  tinyest@0.3.3: {}
+  tinyest@0.3.4: {}
 
   tinyglobby@0.2.17:
     dependencies:
@@ -2596,13 +2607,13 @@ snapshots:
     dependencies:
       prelude-ls: 1.2.1
 
-  typed-binary@4.3.3: {}
+  typed-binary@4.3.5: {}
 
-  typegpu@0.12.5:
+  typegpu@0.12.10:
     dependencies:
-      tinyest: 0.3.3
+      tinyest: 0.3.4
       tsover-runtime: 0.0.7
-      typed-binary: 4.3.3
+      typed-binary: 4.3.5
 
   typescript-eslint@8.70.0(eslint@10.10.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3):
     dependencies:
@@ -2625,23 +2636,25 @@ snapshots:
     dependencies:
       pathe: 2.0.3
 
-  unplugin-typegpu@0.12.3(esbuild@0.28.1)(rolldown@1.2.7)(supports-color@10.2.2)(typegpu@0.12.5)(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.1)):
+  unplugin-typegpu@0.12.8(acorn@8.18.0)(esbuild@0.28.1)(rolldown@1.2.7)(supports-color@10.2.2)(typegpu@0.12.10)(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.1)):
     dependencies:
       '@babel/parser': 7.29.8
       '@babel/traverse': 7.29.8(supports-color@10.2.2)
       '@babel/types': 7.29.8
+      '@jridgewell/remapping': 2.3.5
       ast-kit: 2.2.0
       defu: 6.1.7
       magic-string: 0.30.21
       pathe: 2.0.3
       picomatch: 4.0.7
-      tinyest: 0.3.3
-      tinyest-for-wgsl: 0.4.1
-      typegpu: 0.12.5
+      tinyest: 0.3.4
+      tinyest-for-wgsl: 0.4.3(@babel/types@7.29.8)(acorn@8.18.0)
+      typegpu: 0.12.10
       unplugin: 3.3.0(esbuild@0.28.1)(rolldown@1.2.7)(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.1))
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rspack/core'
+      - acorn
       - bun-types-no-globals
       - esbuild
       - rolldown

@@ -15,7 +15,7 @@
   "dependencies": {
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "typegpu": "^0.12.5"
+    "typegpu": "^0.12.10"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.54.6",
@@ -30,7 +30,7 @@
     "globals": "^17.7.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.65.0",
-    "unplugin-typegpu": "^0.12.3",
+    "unplugin-typegpu": "^0.12.8",
     "vite": "^8.2.0",
     "wrangler": "^4.130.0"
   }
