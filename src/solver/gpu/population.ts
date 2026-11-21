@@ -13,6 +13,10 @@ import { fitsGpu } from './upload';
 const TARGET_DISPATCH_MS = 30;
 const MAX_ITERS_PER_DISPATCH = 512;
 const SLOW_DISPATCH_MS = 250;
+// Firefox settles every queue promise on a polling tick, about 100 ms however little was submitted
+// Enough dispatches are queued per step that the GPU works through that wait instead of sitting idle
+const LATENCY_SAMPLES = 3;
+const LATENCY_COVER = 4;
 // Every so many dispatches the threads in the worst quarter by record adopt the champion
 const MIGRATE_EVERY = 16;
 const MIGRATE_FRACTION = 4;
@@ -87,6 +91,17 @@ const migrationThreshold = (scores: number[], threads: number, tierLength: numbe
     return scores.slice(at, at + TIER_VECTOR_LENGTH);
 };
 
+// The least time a read takes with nothing queued ahead of it
+const measureLatency = async (read: () => Promise<unknown>) => {
+    let least = Infinity;
+    for (let i = 0; i < LATENCY_SAMPLES; i++) {
+        const t0 = performance.now();
+        await read();
+        least = Math.min(least, performance.now() - t0);
+    }
+    return least;
+};
+
 const validated = async <T>(device: GPUDevice, work: () => Promise<T>) => {
     device.pushErrorScope('validation');
     const result = await work();
@@ -120,13 +135,17 @@ export const runGpuPopulation = (request: SolveRequest, onUpdate: UpdateHandler,
         const params = { ...kernel.tables.params, threadCount: threads, itersPerDispatch: 1 };
         const workgroups = Math.ceil(threads / WORKGROUP_SIZE);
 
+        const latency = await measureLatency(() => kernel.scores.read());
+        const dispatchesPerStep = Math.max(1, Math.ceil(latency * LATENCY_COVER / TARGET_DISPATCH_MS));
+
         let lost = false;
         root.device.lost.then(() => { lost = true; });
         const step = async () => {
             kernel.params.write(params);
-            search.dispatchWorkgroups(workgroups);
-            await root.device.queue.onSubmittedWorkDone();
+            for (let i = 0; i < dispatchesPerStep; i++) search.dispatchWorkgroups(workgroups);
+            const scores = await kernel.scores.read();
             if (lost) throw new Error('GPU device lost');
+            return scores;
         };
 
         let bestTiers: Int32Array | null = null;
@@ -155,17 +174,12 @@ export const runGpuPopulation = (request: SolveRequest, onUpdate: UpdateHandler,
         let first = true;
         while (running && iterations < maxIterations) {
             const t0 = performance.now();
-            if (first) {
-                await validated(root.device, step);
-                first = false;
-            } else {
-                await step();
-            }
+            const scores = first ? await validated(root.device, step) : await step();
+            first = false;
             const dt = performance.now() - t0;
-            iterations += threads * params.itersPerDispatch;
-            params.itersPerDispatch = tuneIters(params.itersPerDispatch, dt);
+            iterations += threads * params.itersPerDispatch * dispatchesPerStep;
+            params.itersPerDispatch = tuneIters(params.itersPerDispatch, (dt - latency) / dispatchesPerStep);
 
-            const scores = await kernel.scores.read();
             const leader = bestThread(scores, threads, setup.tierLength);
             if (leader === -1) continue;
             const leaderTiers = Int32Array.from(scores.slice(leader * TIER_VECTOR_LENGTH, (leader + 1) * TIER_VECTOR_LENGTH));
