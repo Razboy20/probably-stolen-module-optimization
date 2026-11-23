@@ -21,6 +21,8 @@ export const STAT_KEYS: (keyof Stats)[] = ['Performance', 'Quality', 'Efficiency
 // An ignored stat is worth nothing to this machine in either direction
 export const statIsIgnored = (m: MachineConfig, key: keyof Stats) => Boolean(m.ignoreStats?.[key]);
 export const DEFAULT_STAT_PRIORITY = 1;
+// How many ranks there are to hand out, which is also the most tiers the stats of a set of machines can spread over
+export const STAT_PRIORITY_COUNT = 5;
 export const priorityOf = (m: MachineConfig, key: keyof Stats) =>
     m.statPriority?.[key] ?? DEFAULT_STAT_PRIORITY;
 
@@ -78,7 +80,7 @@ export const tierBoost = (plan: TierPlan, stat: number) =>
  * Waste is every piece on the board and every point a target is exceeded by without being maximized: neither earns the machine anything,
  * and both hold modules that another machine, or a later run, could have used. So of two boards that meet the bound, the one that meets it exactly wins
  */
-export const TIER_VECTOR_LENGTH = 4;
+export const TIER_VECTOR_LENGTH = STAT_PRIORITY_COUNT + 1;
 export const DENSITY_TIER_WEIGHT = 5;
 // What one point of a stat is worth in its tier: short of a target, and toward a maximized stat
 export const SHORTFALL_WEIGHT = 10000;

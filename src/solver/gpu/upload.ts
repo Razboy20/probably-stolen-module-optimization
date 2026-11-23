@@ -126,14 +126,14 @@ export const buildGpuTables = (setup: SolveSetup): GpuTables => {
 export const buildInitialStates = (setup: SolveSetup, seed: number, threads: number): ThreadStateValue[] => {
     const machineCount = setup.machines.length;
     const perBoard = (value: number) => Array.from({ length: machineCount }, () => value);
+    const zeroTiers = (vectors: number) => Array.from({ length: TIER_VECTOR_LENGTH * vectors }, () => 0);
     return Array.from({ length: threads }, (_, thread) => {
         const rng = seedRng(seed, thread);
         return {
             rngCtr: rng[RNG_CTR], rngInc: rng[RNG_INC],
             stagnation: 0, stagnations: 0, restarts: 0, hasEpoch: 0, hasRecord: 0,
             curP: perBoard(0), curQ: perBoard(0), curE: perBoard(0), curPieces: perBoard(-1),
-            boardTiers: Array.from({ length: TIER_VECTOR_LENGTH * machineCount }, () => 0),
-            epochTiers: [0, 0, 0, 0], bestTiers: [0, 0, 0, 0],
+            boardTiers: zeroTiers(machineCount), epochTiers: zeroTiers(1), bestTiers: zeroTiers(1),
             cur: Array.from(setup.initialSet), best: Array.from(setup.initialSet)
         };
     });
