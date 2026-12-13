@@ -52,6 +52,8 @@ interface SaveItem {
     name?: string;
     itemTypes?: string[];
     childItems?: number[];
+    // Which of the item's own inventories each child sits in, in step with childItems
+    childItemInventoryNode?: number[];
     itemShape?: SaveShape;
     itemModifiedShape?: SaveShape;
     _keys?: string[];
@@ -198,6 +200,8 @@ const MACHINE_KEYWORDS: { kind: MachineKind, identifier: string, name: string }[
     { kind: '3D Printer', identifier: 'printer', name: '3d printer' },
     { kind: 'DNA Manipulator', identifier: 'dna', name: 'dna' },
     { kind: 'Alarm System', identifier: 'alarm', name: 'alarm' },
+    { kind: 'Recycler', identifier: 'recycler', name: 'recycler' },
+    { kind: 'Deconstructor', identifier: 'deconstructor', name: 'deconstructor' },
 ];
 
 const machineKindFromIdentifier = (identifier: string): MachineKind | null =>
@@ -464,14 +468,24 @@ const toInventoryItem = (item: SaveItem, originalPath: string): InventoryItem | 
     };
 };
 
+// A machine's inventories are numbered window 0, panel row 1, then its panels in order, power first and modules second.
+// Modules elsewhere in it, such as those a Deconstructor pulls out into its output, are loose; a save without the numbering places them all.
+const MODULE_BAY_NODE = 3;
+const isInModuleBay = (node: number | undefined) => node === undefined || node === MODULE_BAY_NODE;
+
 // Each inventory the save keeps is its own tree with its own uuids, so each is read on its own
 const parseInventory = (saveItems: SaveItem[], rootName: string): Omit<ImportedSave, 'runId'> => {
     const itemMap = new Map<number, SaveItem>();
     saveItems.forEach(item => itemMap.set(item.uuid, item));
 
     const parentMap = new Map<number, number>();
+    const inventoryNodes = new Map<number, number>();
     saveItems.forEach(item => {
-        item.childItems?.forEach(childId => parentMap.set(childId, item.uuid));
+        item.childItems?.forEach((childId, i) => {
+            parentMap.set(childId, item.uuid);
+            const node = item.childItemInventoryNode?.[i];
+            if (node !== undefined) inventoryNodes.set(childId, node);
+        });
     });
 
     const childrenMap = new Map<number | undefined, SaveItem[]>();
@@ -502,6 +516,7 @@ const parseInventory = (saveItems: SaveItem[], rootName: string): Omit<ImportedS
         if (!inventoryItem) return;
         items.push(inventoryItem);
 
+        if (!isInModuleBay(inventoryNodes.get(item.uuid))) return;
         const parentId = parentMap.get(item.uuid);
         const contents = parentId !== undefined ? machineContents.get(parentId) : undefined;
         contents?.push({ invId: inventoryItem.id, modifiedShape: item.itemModifiedShape || item.itemShape || {} });

@@ -31,7 +31,7 @@ const SPECIAL_MODULE_IDS: string[] = [
     'Positive Trait Filter Module',
     'Precision Extraction Module',
     'Genetic Stabilizer Module',
-    'Filterweed Production Hydroponic Module',
+    'Fillerweed Production Hydroponic Module',
     'Hydroreed Filter Hydroponic Module',
     'Nutrifruit Hydroponic Module',
     'Computer Numerical Control Module',

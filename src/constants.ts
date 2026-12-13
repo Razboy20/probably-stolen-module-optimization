@@ -30,7 +30,7 @@ export const COLOR_MAP: { [key in ModuleColor]: string } = {
     DarkPurple: '#4a148c'
 };
 
-export const MACHINE_KINDS = ['Moisture Farm', 'Furnace', 'Water Purifier', 'Alarm System', 'AgeWell', 'Cryptographic Desequencer', 'Mirage Projector', 'Evaporator', 'Hydroponic System', '3D Printer', 'DNA Manipulator'] as const;
+export const MACHINE_KINDS = ['Moisture Farm', 'Furnace', 'Water Purifier', 'Alarm System', 'AgeWell', 'Cryptographic Desequencer', 'Mirage Projector', 'Evaporator', 'Hydroponic System', '3D Printer', 'DNA Manipulator', 'Recycler', 'Deconstructor'] as const;
 
 export const MACHINE_GROUP_ORDER: MachineKind[] = ['Alarm System', 'Furnace', 'Evaporator', 'Hydroponic System', 'DNA Manipulator', '3D Printer'];
 
@@ -247,7 +247,7 @@ MODULE_TEMPLATES.push({
     size: 4,
     tier: 'Special',
     shapeType: 'Line',
-    displayName: 'Filterweed Production Hydroponic Module',
+    displayName: 'Fillerweed Production Hydroponic Module',
     group: 'Special',
     allowedMachines: ['Hydroponic System']
 });
