@@ -511,7 +511,7 @@ const MachineInstance = React.memo(forwardRef<MachineRef, MachineInstanceProps>(
                             textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden'
                         }}
                     >
-                        <option value="" disabled>Select Machine...</option>
+                        <option value="" disabled>{optimizer.label ? shortenLabel(optimizer.label) : 'Select Machine...'}</option>
                         {MACHINE_KINDS.map(kind => (
                             <option key={kind} value={kind}>{kind === optimizer.kind && optimizer.label ? shortenLabel(optimizer.label) : kind}</option>
                         ))}

@@ -9,7 +9,8 @@ export interface ImportedMachine {
     // The game's id for the machine, the same in every save of a run
     saveId: number;
     boardIds: (string | null)[][];
-    kind: MachineKind;
+    // None for a machine the app doesn't know yet, which takes only the modules every machine takes
+    kind: MachineKind | null;
     // Where the machine sits in the save, ending in the name the player gave it
     label: string;
     tier: GridTier;
@@ -207,23 +208,19 @@ const MACHINE_KEYWORDS: { kind: MachineKind, identifier: string, name: string }[
 const machineKindFromIdentifier = (identifier: string): MachineKind | null =>
     MACHINE_KEYWORDS.find(m => identifier.includes(m.identifier))?.kind ?? null;
 
-// Storage that happens to share a keyword with a machine is not one
 const machineKindFromName = (name: string): MachineKind | null => {
     const lower = name.toLowerCase();
-    if (lower.includes("bay") || lower.includes("box") || lower.includes("crate")) return null;
     return MACHINE_KEYWORDS.find(m => lower.includes(m.name))?.kind ?? null;
 };
 
-// Only machines with a module grid count; power blocks and rechargers are machines too
-const moduleMachineKind = (item: SaveItem): MachineKind | null => {
-    const typesStr = item.itemTypes?.join(' ').toLowerCase() || '';
-    const keysStr = (item._keys || []).join(' ').toLowerCase();
+const machineKindOf = (item: SaveItem): MachineKind | null =>
+    item.identifier ? machineKindFromIdentifier(item.identifier) : machineKindFromName(item.name || '');
 
-    const isMachine = typesStr.includes("machine") || keysStr.includes("standard_machine_tag") || keysStr.includes("machinery");
-    if (!isMachine) return null;
-
-    return machineKindFromIdentifier(item.identifier || '') ?? machineKindFromName(item.name || '');
-};
+// The game tags every machine with the standard, expandable module bay, so one added later is found without knowing its kind.
+// The Evaporator's fixed grid can't be expanded, so it goes untagged.
+const isModuleMachine = (item: SaveItem): boolean =>
+    (item._keys || []).includes('STANDARD_MACHINE_TAG') ||
+    ((item.itemTypes || []).includes('MACHINE') && machineKindOf(item) === 'Evaporator');
 
 const getShapeFromData = (width: number, data: number[], isHighTier: boolean, blocks: number): ModuleShape | null => {
     if (blocks <= 2) return 'Node1x2';
@@ -499,13 +496,12 @@ const parseInventory = (saveItems: SaveItem[], rootName: string): Omit<ImportedS
     const items: InventoryItem[] = [];
     const machines: ImportedMachine[] = [];
     const machineContents = new Map<number, { invId: string, modifiedShape: SaveShape }[]>();
-    const machineKinds = new Map<number, MachineKind>();
+    const machineKinds = new Map<number, MachineKind | null>();
 
     saveItems.forEach(item => {
-        const kind = moduleMachineKind(item);
-        if (kind === null) return;
+        if (!isModuleMachine(item)) return;
         machineContents.set(item.uuid, []);
-        machineKinds.set(item.uuid, kind);
+        machineKinds.set(item.uuid, machineKindOf(item));
     });
 
     saveItems.forEach(item => {
@@ -523,7 +519,7 @@ const parseInventory = (saveItems: SaveItem[], rootName: string): Omit<ImportedS
     });
 
     machineContents.forEach((contents, machineId) => {
-        const kind = machineKinds.get(machineId)!;
+        const kind = machineKinds.get(machineId) ?? null;
         const machine = itemMap.get(machineId)!;
         const tier = readMachineTier(machine);
         const grid = gridSizeOf(layoutOf(kind, tier));
@@ -535,7 +531,7 @@ const parseInventory = (saveItems: SaveItem[], rootName: string): Omit<ImportedS
             saveId: machine.uniqueId,
             boardIds,
             kind,
-            label: buildPath(machineId, itemMap, parentMap) || kind,
+            label: buildPath(machineId, itemMap, parentMap),
             tier
         });
     });
